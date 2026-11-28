@@ -164,3 +164,20 @@ def test_dashboard_reports_bad_value_in_pasted_csv(client):
     html = response.get_data(as_text=True)
     assert "Could not load data" in html
     assert "not a number" in html
+
+
+def test_dashboard_escapes_timestamp_in_chart(client):
+    # Timestamps come straight from pasted CSV and the chart SVG is
+    # rendered |safe, so markup in a timestamp used to land verbatim
+    # in the page. The spike row below flags as an anomaly, so its
+    # timestamp reaches a chart <title>.
+    rows = "".join(f"2026-01-{i:02d},100\n" for i in range(1, 11))
+    rows += "2026-01-11 <script>alert(1)</script>,500\n"
+    response = client.post("/", data={
+        "dataset": "website-traffic", "window": "5", "threshold": "3.0",
+        "pasted_csv": rows,
+    })
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;" in html

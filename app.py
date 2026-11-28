@@ -6,6 +6,7 @@ in memory; nothing is stored.
 """
 
 from flask import Flask, jsonify, render_template, request
+import html
 import math
 
 from datasets import SAMPLE_DATASETS, load_sample, parse_pasted_csv
@@ -47,7 +48,9 @@ def build_chart(timestamps, results, width=900, height=320):
     )
     dots = "".join(
         f'<circle cx="{x(r["index"]):.1f}" cy="{y(r["value"]):.1f}" r="5" '
-        f'class="anomaly-dot"><title>{timestamps[r["index"]]}: {r["value"]}</title></circle>'
+        # Timestamps come from pasted CSV and the chart is rendered |safe,
+        # so escape them: raw markup here would land verbatim in the page.
+        f'class="anomaly-dot"><title>{html.escape(str(timestamps[r["index"]]))}: {r["value"]}</title></circle>'
         for r in results if r["is_anomaly"]
     )
     # A few y-axis gridlines with labels.
