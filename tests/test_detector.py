@@ -89,6 +89,21 @@ def test_no_lookahead():
     assert [r["is_anomaly"] for r in before] == [r["is_anomaly"] for r in after[:6]]
 
 
+def test_large_finite_values_do_not_overflow():
+    # Flat 1e308 baseline then a drop to 0: the naive mean overflowed
+    # to inf and z went NaN, so the break was silently missed.
+    r = detect([1e308, 1e308, 1e308, 1e308, 0.0], window=4, threshold=3.0)[-1]
+    assert r["mean"] == 1e308
+    assert r["std"] == 0.0
+    assert r["is_anomaly"] and r["direction"] == "dip"
+    # Wide-spread history: (v - mean) ** 2 used to raise OverflowError
+    # on finite input detect() had already accepted.
+    import math
+    r = detect([1e200, -1e200, 1e200, -1e200, 5e200], window=4, threshold=3.0)[-1]
+    assert math.isfinite(r["mean"]) and math.isfinite(r["std"]) and math.isfinite(r["z"])
+    assert r["z"] == 5.0 and r["is_anomaly"]
+
+
 def test_accepts_any_iterable():
     # detect slices history by index, so a generator used to raise
     # TypeError ("'generator' object is not subscriptable").

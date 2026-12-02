@@ -7,17 +7,25 @@ a live monitor would.
 """
 
 import math
+import statistics
 
 
 def _mean(values):
-    return sum(values) / len(values)
+    # statistics.mean sums exactly (rational arithmetic), so a history
+    # of large finite values (1e308 each) cannot overflow to inf the
+    # way sum(values) / len(values) does. math.fsum is not a fix here:
+    # it raises OverflowError on intermediate overflow for the same input.
+    return statistics.mean(values)
 
 
-def _std(values, mean):
+def _std(values):
     if len(values) < 2:
         return 0.0
-    variance = sum((v - mean) ** 2 for v in values) / len(values)
-    return math.sqrt(variance)
+    # pstdev is the population std this module has always used, but
+    # computed exactly: (v - mean) ** 2 overflows for |v| around 1e154+,
+    # which crashed detect() (OverflowError) on finite input it had
+    # already accepted, or produced std=inf and silently missed breaks.
+    return statistics.pstdev(values)
 
 
 def severity_for(z, threshold):
@@ -86,7 +94,7 @@ def detect(values, window=20, threshold=3.0):
             continue
 
         mean = _mean(history)
-        std = _std(history, mean)
+        std = _std(history)
 
         if std == 0:
             # A flat baseline: any different value is a break, but an
