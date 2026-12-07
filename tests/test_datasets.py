@@ -18,6 +18,16 @@ def test_no_header_row():
     assert values == [100.0, 101.0]
 
 
+def test_quoted_timestamp_containing_comma():
+    # spreadsheet exports quote timestamps that contain commas;
+    # splitting on "," rejected this valid CSV as three columns
+    timestamps, values = parse_pasted_csv(
+        '"Jan 1, 2026",100\n"Jan 2, 2026",101\n'
+    )
+    assert timestamps == ["Jan 1, 2026", "Jan 2, 2026"]
+    assert values == [100.0, 101.0]
+
+
 def test_blank_lines_ignored():
     _, values = parse_pasted_csv("\n2026-01-01,100\n\n2026-01-02,101\n")
     assert values == [100.0, 101.0]

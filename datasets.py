@@ -1,6 +1,7 @@
 """Load the bundled sample datasets (CSV files with timestamp,value)."""
 
 import csv
+import io
 import math
 import os
 
@@ -35,11 +36,14 @@ def parse_pasted_csv(text):
     """
     timestamps, values = [], []
     seen_row = False
-    for lineno, line in enumerate(text.strip().splitlines(), start=1):
-        line = line.strip()
-        if not line:
+    # csv.reader, not split(","): a quoted timestamp like "Jan 1, 2026"
+    # (common in spreadsheet exports) contains a comma of its own
+    reader = csv.reader(io.StringIO(text.strip()))
+    for row in reader:
+        lineno = reader.line_num
+        parts = [p.strip() for p in row]
+        if not any(parts):
             continue
-        parts = [p.strip() for p in line.split(",")]
         if len(parts) != 2:
             raise ValueError("each row must have exactly two columns: timestamp,value")
         try:
