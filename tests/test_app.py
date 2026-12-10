@@ -181,3 +181,16 @@ def test_dashboard_escapes_timestamp_in_chart(client):
     html = response.get_data(as_text=True)
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;" in html
+
+
+def test_dashboard_chart_survives_extreme_values(client):
+    # The detector accepts large finite values, but the chart's
+    # hi - lo overflowed to inf for opposite extremes and every
+    # coordinate and gridline label rendered as nan.
+    response = client.post("/", data={
+        "dataset": "website-traffic", "window": "2", "threshold": "3",
+        "pasted_csv": "a,1e308\nb,-1e308\nc,1e308",
+    })
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "nan" not in html.lower()

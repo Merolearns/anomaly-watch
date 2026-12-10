@@ -26,9 +26,13 @@ def build_chart(timestamps, results, width=900, height=320):
     plot_h = height - pad_top - pad_bottom
 
     values = [r["value"] for r in results]
-    lo = min(values)
-    hi = max(values)
-    span = hi - lo or 1.0
+    # Work in scaled units: hi - lo overflows to inf for opposite
+    # extremes (1e308 to -1e308), which the detector accepts, and
+    # every coordinate and label would come out nan.
+    scale = max(abs(min(values)), abs(max(values))) or 1.0
+    lo = min(values) / scale
+    hi = max(values) / scale
+    span = hi - lo or 1.0 / scale
     lo -= span * 0.05
     hi += span * 0.05
     span = hi - lo
@@ -39,7 +43,7 @@ def build_chart(timestamps, results, width=900, height=320):
         return pad_left + plot_w * i / (len(results) - 1)
 
     def y(v):
-        return pad_top + plot_h * (1 - (v - lo) / span)
+        return pad_top + plot_h * (1 - (v / scale - lo) / span)
 
     value_points = " ".join(f"{x(r['index']):.1f},{y(r['value']):.1f}" for r in results)
     mean_points = " ".join(
@@ -57,7 +61,7 @@ def build_chart(timestamps, results, width=900, height=320):
     grid = ""
     for frac in (0, 0.5, 1.0):
         gy = pad_top + plot_h * frac
-        label = hi - span * frac
+        label = (hi - span * frac) * scale
         grid += (
             f'<line x1="{pad_left}" x2="{width - pad_right}" y1="{gy:.1f}" y2="{gy:.1f}" '
             f'class="gridline"/>'
