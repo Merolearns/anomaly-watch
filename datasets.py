@@ -39,8 +39,15 @@ def parse_pasted_csv(text):
     # csv.reader, not split(","): a quoted timestamp like "Jan 1, 2026"
     # (common in spreadsheet exports) contains a comma of its own
     reader = csv.reader(io.StringIO(text.strip()))
-    for row in reader:
-        lineno = reader.line_num
+    try:
+        # Materialize up front so a csv.Error (e.g. a field past the
+        # 128k-char limit) becomes the same friendly ValueError as every
+        # other malformed paste, instead of a 500: csv.Error is not a
+        # ValueError, so the dashboard handler never caught it.
+        rows = [(reader.line_num, row) for row in reader]
+    except csv.Error as exc:
+        raise ValueError(f"could not parse CSV: {exc}") from exc
+    for lineno, row in rows:
         parts = [p.strip() for p in row]
         if not any(parts):
             continue

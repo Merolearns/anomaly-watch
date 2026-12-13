@@ -66,6 +66,14 @@ def test_wrong_column_count_raises():
         parse_pasted_csv("2026-01-01,100,extra\n2026-01-02,101\n")
 
 
+def test_oversized_field_raises_value_error():
+    # A field past csv's 128k limit raises csv.Error, which is not a
+    # ValueError, so it slipped past the dashboard handler as a 500
+    # instead of the friendly parse error every other bad paste gets.
+    with pytest.raises(ValueError, match="could not parse CSV"):
+        parse_pasted_csv("x" * 200_000 + ",5\n2026-01-02,6\n")
+
+
 def test_too_few_rows_raises():
     with pytest.raises(ValueError, match="at least 2 data rows"):
         parse_pasted_csv("timestamp,value\n2026-01-01,100\n")
