@@ -194,3 +194,16 @@ def test_dashboard_chart_survives_extreme_values(client):
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "nan" not in html.lower()
+
+
+def test_dashboard_chart_survives_flat_extreme_values(client):
+    # A flat series at 1e308 made the chart padding round away, so
+    # y() divided by a zero span and the dashboard 500ed; flat at
+    # 1e-320 overflowed 1/scale to inf and rendered nan coordinates.
+    for value in ("1e308", "1e-320"):
+        response = client.post("/", data={
+            "dataset": "website-traffic", "window": "2", "threshold": "3",
+            "pasted_csv": f"a,{value}\nb,{value}\nc,{value}",
+        })
+        assert response.status_code == 200
+        assert "nan" not in response.get_data(as_text=True).lower()

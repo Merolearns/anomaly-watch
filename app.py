@@ -33,9 +33,18 @@ def build_chart(timestamps, results, width=900, height=320):
     lo = min(values) / scale
     hi = max(values) / scale
     span = hi - lo or 1.0 / scale
+    if not math.isfinite(span):
+        # Flat series at a tiny scale (1e-320): 1/scale overflowed.
+        span = 1.0
     lo -= span * 0.05
     hi += span * 0.05
     span = hi - lo
+    if span == 0:
+        # Flat series at a huge scale (1e308): the padding rounded
+        # away against lo == hi == 1.0, leaving nothing to divide by.
+        lo -= 0.5
+        hi += 0.5
+        span = 1.0
 
     def x(i):
         if len(results) <= 1:
