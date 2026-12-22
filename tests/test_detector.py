@@ -104,6 +104,15 @@ def test_large_finite_values_do_not_overflow():
     assert r["z"] == 5.0 and r["is_anomaly"]
 
 
+def test_z_score_does_not_overflow_on_opposite_extremes():
+    # value - mean is 2e308 here, past the float max, so the naive
+    # numerator overflowed to inf and flagged the point at any
+    # threshold. The true z is (1e308 - -1e308) / 5e307 = 4.0.
+    r = detect([-1.5e308, -0.5e308, 1e308], window=2, threshold=5.0)[-1]
+    assert r["z"] == 4.0
+    assert not r["is_anomaly"]
+
+
 def test_accepts_any_iterable():
     # detect slices history by index, so a generator used to raise
     # TypeError ("'generator' object is not subscriptable").

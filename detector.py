@@ -102,7 +102,13 @@ def detect(values, window=20, threshold=3.0):
             is_anomaly = value != mean
             z = None
         else:
-            z = (value - mean) / std
+            # value - mean overflows to inf for opposite extremes
+            # (1e308 - -1e308) even when every input is finite, which
+            # flags the point at any threshold. Work in scaled units,
+            # the same trick build_chart in app.py uses, so z stays
+            # finite whenever the true z is representable.
+            scale = max(abs(value), abs(mean), abs(std))
+            z = (value / scale - mean / scale) / (std / scale)
             is_anomaly = abs(z) >= threshold
 
         if is_anomaly:
