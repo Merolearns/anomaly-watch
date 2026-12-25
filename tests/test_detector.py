@@ -113,6 +113,18 @@ def test_z_score_does_not_overflow_on_opposite_extremes():
     assert not r["is_anomaly"]
 
 
+def test_non_numeric_and_oversized_values_raise_value_error():
+    # The finite check itself crashed on the inputs it exists to
+    # reject: math.isfinite raises OverflowError for an int too large
+    # to convert to float (10**400, which JSON bodies can carry) and
+    # TypeError for a string, so callers got a crash instead of the
+    # ValueError every other validation failure in here raises.
+    with pytest.raises(ValueError, match="finite"):
+        detect([100, 101, 10**400, 100], window=2, threshold=3.0)
+    with pytest.raises(ValueError, match="finite"):
+        detect([100, 101, "500", 100], window=2, threshold=3.0)
+
+
 def test_accepts_any_iterable():
     # detect slices history by index, so a generator used to raise
     # TypeError ("'generator' object is not subscriptable").

@@ -72,7 +72,18 @@ def detect(values, window=20, threshold=3.0):
     # (a generator used to raise TypeError here, not subscriptable).
     values = list(values)
 
-    if not all(math.isfinite(v) for v in values):
+    def _is_finite(v):
+        try:
+            return math.isfinite(v)
+        except (TypeError, OverflowError):
+            # A string is not a number at all, and an int past the
+            # float range (10**400) cannot be converted: isfinite
+            # raises TypeError/OverflowError on exactly the inputs
+            # this check exists to reject, crashing instead of
+            # raising the ValueError below.
+            return False
+
+    if not all(_is_finite(v) for v in values):
         # A NaN or infinity poisons every baseline after it: the rolling
         # mean/std go NaN and nothing ever flags, with no error to show
         # for it. Reject it up front instead of returning a clean-looking
